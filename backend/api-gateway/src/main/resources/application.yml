@@ -1,0 +1,51 @@
+server:
+  port: 8080
+
+spring:
+  config:
+    import: optional:configserver:http://localhost:8888
+
+  application:
+    name: api-gateway-service
+
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+
+      routes:
+
+        # =============================
+        # TRANSPORT-SERVICE
+        # =============================
+        - id: transport-drivers
+          uri: lb://transport-service
+          predicates:
+            - Path=/transport/drivers/**
+          filters:
+            - StripPrefix=1
+
+        - id: transport-vehicles
+          uri: lb://transport-service
+          predicates:
+            - Path=/transport/vehicles/**
+          filters:
+            - StripPrefix=1
+
+        # =============================
+        # FLEET-SERVICE (MISSIONS)
+        # =============================
+        - id: fleet-missions
+          uri: lb://fleet-service
+          predicates:
+            - Path=/fleet/missions,/fleet/missions/,/fleet/missions/**
+          filters:
+            - StripPrefix=2     # Retire /fleet et /missions
+            - PrefixPath=/api/missions   # Redirige vers /api/missions du fleet-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
